@@ -9,7 +9,8 @@ The score is final BTC × (1 − worst drawdown). Nothing trades for real.
 
 The bot stays 100% in BTC unless one asset shows a strong confirmed move against
 BTC (4h momentum ≥ +2.5%, 1h momentum positive, leading the other two, volatility
-not extreme), buys 20% of total holdings in that asset, and sells back to BTC on a
+not extreme — and the same signal present on two consecutive candles, so a
+one-candle spike is never bought), buys 20% of total holdings in that asset, and sells back to BTC on a
 1.0% stop, on momentum fade, or after 12h without progress. A fallback guarantees
 at least one filled trade (the competition's eligibility bar) if no signal fires
 in the first 48 hours. Full rules of the strategy: [STRATEGY.md](STRATEGY.md).
@@ -32,9 +33,9 @@ cross-checked against an independent exact-integer replica of the house engine
 
 | run | score (BTC) | final BTC | worst drawdown | trades | fees (BTC) |
 | --- | --- | --- | --- | --- | --- |
-| this bot, full window | 0.986979 | 0.996516 | 0.957% | 8 | 0.004778 |
-| this bot, first half only (tuning) | 0.991460 | 0.995799 | 0.436% | 4 | 0.002387 |
-| this bot, second half only (validation) | 0.993213 | 1.000719 | 0.750% | 4 | 0.002401 |
+| this bot, full window | 0.994843 | 1.002454 | 0.759% | 6 | 0.003603 |
+| this bot, first half only (tuning) | 0.990012 | 0.994994 | 0.501% | 4 | 0.002384 |
+| this bot, second half only (validation) | 0.999848 | 1.007497 | 0.759% | 2 | 0.001224 |
 | house momentum baseline, full window | 0.620892 | 0.787967 | 21.203% | 440 | 0.232408 |
 | hold (no trades; not prize-eligible) | 1.000000 | 1.000000 | 0% | 0 | 0 |
 

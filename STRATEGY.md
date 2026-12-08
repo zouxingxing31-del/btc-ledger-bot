@@ -20,10 +20,21 @@ close history and computes
   post-exit cooldown (12 lines);
 - the asset's 4h momentum is at least **+2.5%** and its 1h momentum is positive;
 - the asset's 4h momentum is the highest of ETH, SOL and RAY (only the leader);
-- volatility is not extreme (stdev ≤ 0.010 per candle).
+- volatility is not extreme (stdev ≤ 0.010 per candle);
+- **the full set of conditions above also held on this asset's previous candle**
+  (signal persistence, see below).
 
 It then buys **20% of total holdings** in that one asset. The order fills at the
 open of the asset's next candle.
+
+Why persistence: a decision is made on a close and fills at the *next* candle's
+open, so a signal that exists on only one close is the weakest kind there is —
+it is how a bot buys the top of a one-candle spike. In the practice window two
+of the original four entries were stopped out within a few candles of filling.
+Requiring one confirming candle costs 15 minutes of a genuine move and filters
+out spikes that do not persist; if the signal is gone on the next candle,
+nothing is bought and nothing is paid. The filter is structural (the minimum
+confirmation, two candles), not a fitted price level.
 
 ## Exit (any condition, on the held asset's own candle) — sell 100% back to BTC
 
@@ -55,6 +66,7 @@ same candles answer identically.
 | parameter | value |
 | --- | --- |
 | entry 4h momentum | +2.5% |
+| entry confirmation | signal on 2 consecutive candles |
 | position size | 20% of total holdings |
 | stop below fill price | 1.0% |
 | momentum-fade exit | 1h < 0 and 4h < −0.2% |

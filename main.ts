@@ -6,7 +6,8 @@
 // recent volatility not extreme. It then buys 20% of total holdings in that one asset.
 // It sells everything back to BTC when the momentum fades (1h momentum negative while
 // 4h momentum is below -0.2%), when the close falls 1.0% under the fill price, or after
-// 12 hours without progress. If no trade has filled 48 hours into the run, a fallback
+// 12 hours without progress. An entry signal must appear on two consecutive candles
+// of the asset before it is acted on, so a one-candle spike is never bought. If no trade has filled 48 hours into the run, a fallback
 // takes a small 20% position in the leading asset so the entry meets the competition's
 // bar of at least one filled trade; its time stop is tighter (2 hours).
 //
@@ -84,6 +85,7 @@ class Bot {
   private pending: Pending | null = null;
   private position: Position | null = null;
   private tradesFilled = 0;
+  private armedAsset: string | null = null; // asset whose entry signal fired on its last candle
   private t0: number | null = null;
   private nLines = 0;
   private cooldownUntil = -1;
@@ -182,13 +184,29 @@ class Bot {
     for (const other of ['ETH', 'SOL', 'RAY']) {
       if (other === a) continue;
       const om = this.mom(other, 16);
-      if (om !== null && om > m16) return HOLD; // only the leader may be bought
+      if (om !== null && om > m16) {
+        if (this.armedAsset === a) this.armedAsset = null;
+        return HOLD; // only the leader may be bought
+      }
     }
-    if (m16 >= ENTRY_MOM && m4 > 0) {
-      const v = this.vol(a);
-      if (v !== null && v <= VOL_CAP) return this.buy(a, cd, BUY_PCT, false);
+    const v = this.vol(a);
+    if (m16 >= ENTRY_MOM && m4 > 0 && v !== null && v <= VOL_CAP) {
+      // Persistence filter: act only when the full entry signal is present on two
+      // consecutive candles of this asset. A decision is made on a close and fills
+      // at the next candle's open, so a signal that exists on a single close is the
+      // weakest kind there is — it is how the bot buys the top of a one-candle
+      // spike. (In the practice window two of the four entries were stopped out
+      // within a few candles of filling.) Requiring one confirming candle costs
+      // 15 minutes of a real move and filters spikes that do not persist; if the
+      // signal is gone on the next candle, the arm is dropped and nothing is paid.
+      if (this.armedAsset === a) {
+        this.armedAsset = null;
+        return this.buy(a, cd, BUY_PCT, false);
+      }
+      this.armedAsset = a;
       return HOLD;
     }
+    if (this.armedAsset === a) this.armedAsset = null; // signal faded before it persisted
 
     // 5) Fallback: guarantee at least one filled trade (the competition's bar).
     if (this.tradesFilled === 0 && this.t0 !== null) {
